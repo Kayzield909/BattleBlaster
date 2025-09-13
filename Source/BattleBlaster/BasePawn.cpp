@@ -3,6 +3,7 @@
 
 #include "BasePawn.h"
 #include "Components/CapsuleComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 
 // Sets default values
@@ -15,11 +16,27 @@ ABasePawn::ABasePawn()
 	CapsuleComp = CreateDefaultSubobject<UCapsuleComponent>(TEXT("CapsuleComp"));
 	BaseMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BaseMesh"));
 	TurrentMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TurrentMesh"));
+	ProjectileSpawnPoint = CreateDefaultSubobject<USceneComponent>(TEXT("ProjectileSpawnPoint"));
 
 	// Setup attachments
 	SetRootComponent(CapsuleComp);
 	BaseMesh->SetupAttachment(CapsuleComp);
 	TurrentMesh->SetupAttachment(BaseMesh);
+	ProjectileSpawnPoint->SetupAttachment(TurrentMesh);
+}
+
+void ABasePawn::RotateTurrent(const FVector& LookAtTarget)
+{
+	FVector ToTarget = LookAtTarget - TurrentMesh->GetComponentLocation();
+	FRotator LookAtRotation = FRotator(0.0f, ToTarget.Rotation().Yaw, 0.0f);
+
+	TurrentMesh->SetWorldRotation(
+		FMath::RInterpTo(
+			TurrentMesh->GetComponentRotation(),
+			LookAtRotation,
+			UGameplayStatics::GetWorldDeltaSeconds(this),
+			TurretInterpSpeed)
+	);
 }
 
 

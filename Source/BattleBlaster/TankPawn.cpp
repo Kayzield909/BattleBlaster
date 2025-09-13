@@ -9,6 +9,7 @@
 #include "EnhancedInputSubsystems.h"
 
 #include "GameFramework/FloatingPawnMovement.h"
+#include "DrawDebugHelpers.h"
 
 
 
@@ -33,9 +34,11 @@ void ATankPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (APlayerController* PlayerController = Cast<APlayerController>(Controller))
+	PlayerControllerRef = Cast<APlayerController>(Controller);
+
+	if (PlayerControllerRef)
 	{
-		 if (ULocalPlayer* LocalPlayer = PlayerController->GetLocalPlayer())
+		 if (ULocalPlayer* LocalPlayer = PlayerControllerRef->GetLocalPlayer())
 		 { 
 			 // Alt Static Access // Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(LocalPlayer);
 
@@ -54,6 +57,26 @@ void ATankPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+		if (PlayerControllerRef)
+		{
+			FHitResult HitResult; // Passing by reference to HitResultUnderCursor
+		
+			if (PlayerControllerRef->GetHitResultUnderCursor(ECollisionChannel::ECC_Visibility, false, HitResult))
+			{
+				RotateTurrent(HitResult.ImpactPoint);
+
+				if (bDebugSphere)
+				{
+					DrawDebugSphere(this->GetWorld(),
+						HitResult.ImpactPoint, // Use Impact Pointer instead of Location - end point of trace if it doesn't hit anything
+						24.0f, // Sphere radius
+						12, // Num Segments
+						FColor::Red, // Color
+						false, // Persistance lines false
+						-1.0f); // Redraw every frame
+				}
+			}
+		}
 }
 
 // Called to bind functionality to input
@@ -64,6 +87,9 @@ void ATankPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 	if (UEnhancedInputComponent* EnhancedInputComp = Cast<UEnhancedInputComponent>(PlayerInputComponent))
 	{
 		EnhancedInputComp->BindAction(MoveAction, ETriggerEvent::Triggered, this , &ATankPawn::MoveInput);
+
+		EnhancedInputComp->BindAction(TurnAction, ETriggerEvent::Triggered , this, &ATankPawn::TurnInput);
+		
 	}
 
 }
@@ -75,4 +101,14 @@ void ATankPawn::MoveInput(const FInputActionValue& Value)
 	UE_LOG(LogTemp, Display, TEXT("MoveInput: %f"), InputValue);
 
 	this->AddMovementInput(this->GetActorForwardVector(), InputValue); // Moves pawn in direction its facing
+}
+
+void ATankPawn::TurnInput(const FInputActionValue& Value)
+{
+	float InputValue = Value.Get<float>(); // Gets the A , D inputs 
+
+	UE_LOG(LogTemp, Display, TEXT("LookInput: %f"), InputValue);
+
+	this->AddControllerYawInput(InputValue); // Tells controller to rotate
+
 }
